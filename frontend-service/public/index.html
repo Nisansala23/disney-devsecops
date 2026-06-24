@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Disney Streaming</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #0d0d0d;
+      color: #fff;
+      font-family: 'Segoe UI', sans-serif;
+      min-height: 100vh;
+    }
+
+    header {
+      background: linear-gradient(180deg, #000 0%, transparent 100%);
+      padding: 20px 40px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    header h1 {
+      font-size: 1.8rem;
+      color: #00aaff;
+      letter-spacing: 2px;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, #001f4d 0%, #0d0d0d 60%);
+      padding: 60px 40px;
+      text-align: center;
+    }
+
+    .hero h2 { font-size: 2.5rem; margin-bottom: 10px; }
+    .hero p  { color: #aaa; font-size: 1.1rem; }
+
+    .section { padding: 40px; }
+    .section h3 { font-size: 1.3rem; margin-bottom: 20px; color: #00aaff; }
+
+    .movies-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 20px;
+    }
+
+    .movie-card {
+      background: #1a1a2e;
+      border-radius: 10px;
+      padding: 20px;
+      text-align: center;
+      transition: transform 0.2s;
+      cursor: pointer;
+    }
+
+    .movie-card:hover { transform: scale(1.05); background: #16213e; }
+
+    .movie-card .emoji  { font-size: 2.5rem; margin-bottom: 10px; }
+    .movie-card .title  { font-weight: bold; margin-bottom: 5px; }
+    .movie-card .genre  { color: #aaa; font-size: 0.85rem; }
+    .movie-card .rating { color: #ffd700; font-size: 0.9rem; margin-top: 5px; }
+
+    .status-bar {
+      background: #111;
+      padding: 10px 40px;
+      font-size: 0.85rem;
+      color: #555;
+      border-top: 1px solid #222;
+      text-align: center;
+    }
+
+    .status-bar span { color: #00ff88; }
+
+    .loading { text-align: center; color: #555; padding: 40px; }
+    .error   { text-align: center; color: #ff4444; padding: 20px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🎬 DISNEY+</h1>
+</header>
+
+<div class="hero">
+  <h2>Unlimited Entertainment</h2>
+  <p>Movies, Series & More — Powered by DevSecOps</p>
+</div>
+
+<div class="section">
+  <h3>🎥 Top Movies</h3>
+  <div class="movies-grid" id="movies-grid">
+    <div class="loading">Loading movies...</div>
+  </div>
+  <div id="error-msg" class="error" style="display:none;"></div>
+</div>
+
+<div class="status-bar">
+  API Status: <span id="api-status">checking...</span> |
+  Service: <span id="service-name">-</span> |
+  Uptime: <span id="uptime">-</span>s
+</div>
+
+<script>
+  const API_URL = window.__ENV__?.API_URL || 'http://localhost:5000';
+  const EMOJIS = ['🦸', '🕷️', '⚡', '🐾', '🔨', '🛡️', '🔮', '🚀'];
+
+  async function loadMovies() {
+    try {
+      const res = await fetch(`${API_URL}/movies`);
+      const data = await res.json();
+      const grid = document.getElementById('movies-grid');
+      grid.innerHTML = data.data.map((movie, i) => `
+        <div class="movie-card">
+          <div class="emoji">${EMOJIS[i % EMOJIS.length]}</div>
+          <div class="title">${movie.title}</div>
+          <div class="genre">${movie.genre}</div>
+          <div class="rating">⭐ ${movie.rating}</div>
+        </div>
+      `).join('');
+    } catch (err) {
+      document.getElementById('movies-grid').innerHTML = '';
+      document.getElementById('error-msg').style.display = 'block';
+      document.getElementById('error-msg').textContent = 'Could not load movies. Is the API service running?';
+    }
+  }
+
+  async function checkHealth() {
+    try {
+      const res = await fetch(`${API_URL}/health`);
+      const data = await res.json();
+      document.getElementById('api-status').textContent = data.status;
+      document.getElementById('service-name').textContent = data.service;
+      document.getElementById('uptime').textContent = Math.floor(data.uptime);
+    } catch {
+      document.getElementById('api-status').textContent = 'unreachable';
+      document.getElementById('api-status').style.color = '#ff4444';
+    }
+  }
+
+  loadMovies();
+  checkHealth();
+  setInterval(checkHealth, 30000);
+</script>
+
+</body>
+</html>
